@@ -187,6 +187,33 @@ public class RegistrationTests
     }
 
     [Fact]
+    public void AQueryCanBeALandingFeature()
+    {
+        using var features = new Features("hr")
+            .RegisterFeature<StaffDirectory, AnySignedInCaller<StaffDirectory.Args>>();
+
+        Assert.True(features.IsInvocable("hr/StaffDirectory"));
+    }
+
+    [Fact]
+    public void RegisteringALandingFeatureThatIsntAQueryThrows()
+    {
+        using var features = new Features("hr");
+
+        var thrown = Assert.Throws<ArgumentException>(() => features.RegisterFeature<LandOnCommand, AnyCaller<LandOnCommand.Args>>());
+        Assert.Contains("only a query", thrown.Message);
+    }
+
+    [Fact]
+    public async Task AFeatureThatEmitsLinksIsRegisteredAndInvokedAsAnyOther()
+    {
+        await using var features = new Features("hr")
+            .RegisterFeature<AnnounceDeparture, AnySignedInCaller<AnnounceDeparture.Args>>();
+
+        Assert.True(await features.Invoke(new AnnounceDeparture.Args("e1"), Callers.Manager));
+    }
+
+    [Fact]
     public void ARuleNamedBySeveralFeaturesIsRegisteredOnce()
     {
         var services = new ServiceCollection();

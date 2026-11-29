@@ -187,6 +187,21 @@ Each invocation runs in an `Activity` from the `Featurewise` source, which OpenT
 
 Each invocation logs its start, with its id, its cause and any idempotency key; its finish, with the elapsed time and the result's case; and any failure, cancellation or refusal. Everything the feature logs carries the same ids.
 
+## Describing a service
+
+Two attributes describe a service for its readers, such as a diagram of its features. Neither changes how a feature is invoked.
+
+`[Landing]` marks a query as a landing feature, where a kind of user generally starts. Its caption says who: `[Landing("Traveller")]`. A landing feature is usually a query without arguments, since the user has nothing to supply yet, and `RegisterFeature` rejects the attribute on a command or a worker.
+
+`[EmitsLinksTo]` says that a feature, as a side effect, sends links to another feature through a channel:
+
+```csharp
+[EmitsLinksTo<HandleEmployeeLeft>(Channel.Queue, "Internal")]
+public class Dismiss(IDepartures departures) : Command<Dismiss.Args, Dismiss.Result>
+```
+
+A feature's result says which links it offers its caller. A link that goes elsewhere, through a facility the feature depends on, isn't in the result, and the code can't say which channel carries it, since that's the facility's implementation's business. The channel is `Channel.Queue` or `Channel.Email`, and the label names it.
+
 ## Boundaries
 
 - **Features don't invoke features.** A feature that leads to another returns a link to it, and the entrypoint decides whether to follow it. Shared logic lives in a service both features use. A feature can't take another feature as a dependency, and a feature that calls `Invoke` fails.

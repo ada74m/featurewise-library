@@ -86,8 +86,9 @@ public sealed class FeaturesBuilder
     /// <exception cref="ArgumentException">
     /// <typeparamref name="TFeature"/> isn't a feature, or its arguments aren't a link to it; a rule isn't an
     /// <see cref="AuthorizationHandler{TRequirement, TResource}"/> for <see cref="InvokeRequirement"/>
-    /// and the feature's arguments; or the feature has <see cref="AllowAnonymousAttribute"/>, which
-    /// Featurewise doesn't honour: register <see cref="AnyCaller{TArgs}"/> instead.
+    /// and the feature's arguments; the feature has <see cref="AllowAnonymousAttribute"/>, which
+    /// Featurewise doesn't honour: register <see cref="AnyCaller{TArgs}"/> instead; or the feature has
+    /// <see cref="LandingAttribute"/> but isn't a query.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// <typeparamref name="TFeature"/> is already registered, or another registered feature has the same name.
@@ -138,6 +139,13 @@ public sealed class FeaturesBuilder
         if (typeof(TFeature).GetCustomAttributes(inherit: true).OfType<IAllowAnonymous>().Any())
             throw new ArgumentException(
                 $"{typeof(TFeature).Name} has [AllowAnonymous], which Featurewise doesn't honour: register it with AnyCaller<{NameOf(argsType)}> to let anyone invoke it");
+
+        // A user who lands somewhere is shown something before doing anything, so only a query can be a
+        // landing feature.
+        if (typeof(TFeature).IsDefined(typeof(LandingAttribute), inherit: false)
+            && Features.GenericArgumentsOf(typeof(TFeature), typeof(Query<,>)) is null)
+            throw new ArgumentException(
+                $"{typeof(TFeature).Name} has [Landing], but only a query can be a landing feature");
 
         foreach (var rule in rules)
         {
