@@ -205,6 +205,24 @@ public class RegistrationTests
     }
 
     [Fact]
+    public void AWorkerCanBeTriggeredByASchedule()
+    {
+        using var features = new Features("hr")
+            .RegisterFeature<HandleReviewsDue, AnySystemCaller<HandleReviewsDue.Args>>();
+
+        Assert.Equal(FeatureFamily.Worker, features.FamilyOf("hr/HandleReviewsDue"));
+    }
+
+    [Fact]
+    public void RegisteringATriggeredFeatureThatIsntAWorkerThrows()
+    {
+        using var features = new Features("hr");
+
+        var thrown = Assert.Throws<ArgumentException>(() => features.RegisterFeature<RemindOnSchedule, AnyCaller<RemindOnSchedule.Args>>());
+        Assert.Contains("only a worker", thrown.Message);
+    }
+
+    [Fact]
     public async Task AFeatureThatEmitsLinksIsRegisteredAndInvokedAsAnyOther()
     {
         await using var features = new Features("hr")

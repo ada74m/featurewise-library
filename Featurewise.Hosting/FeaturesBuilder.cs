@@ -88,7 +88,7 @@ public sealed class FeaturesBuilder
     /// <see cref="AuthorizationHandler{TRequirement, TResource}"/> for <see cref="InvokeRequirement"/>
     /// and the feature's arguments; the feature has <see cref="AllowAnonymousAttribute"/>, which
     /// Featurewise doesn't honour: register <see cref="AnyCaller{TArgs}"/> instead; or the feature has
-    /// <see cref="LandingAttribute"/> but isn't a query.
+    /// <see cref="LandingAttribute"/> but isn't a query, or <see cref="TriggeredByAttribute"/> but isn't a worker.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// <typeparamref name="TFeature"/> is already registered, or another registered feature has the same name.
@@ -146,6 +146,13 @@ public sealed class FeaturesBuilder
             && Features.GenericArgumentsOf(typeof(TFeature), typeof(Query<,>)) is null)
             throw new ArgumentException(
                 $"{typeof(TFeature).Name} has [Landing], but only a query can be a landing feature");
+
+        // A query or a command has a caller waiting, so only a worker is triggered by a schedule or another
+        // system.
+        if (typeof(TFeature).IsDefined(typeof(TriggeredByAttribute), inherit: false)
+            && Features.GenericArgumentsOf(typeof(TFeature), typeof(Worker<>)) is null)
+            throw new ArgumentException(
+                $"{typeof(TFeature).Name} has [TriggeredBy], but only a worker can be triggered by a schedule or another system");
 
         foreach (var rule in rules)
         {

@@ -189,7 +189,7 @@ Each invocation logs its start, with its id, its cause and any idempotency key; 
 
 ## Describing a service
 
-Two attributes describe a service for its readers, such as a diagram of its features. Neither changes how a feature is invoked.
+Three attributes describe a service for its readers, such as a diagram of its features. None changes how a feature is invoked.
 
 `[Landing]` marks a query as a landing feature, where a kind of user generally starts. Its caption says who: `[Landing("Traveller")]`. A landing feature is usually a query without arguments, since the user has nothing to supply yet, and `RegisterFeature` rejects the attribute on a command or a worker.
 
@@ -201,6 +201,15 @@ public class Dismiss(IDepartures departures) : Command<Dismiss.Args, Dismiss.Res
 ```
 
 A feature's result says which links it offers its caller. A link that goes elsewhere, through a facility the feature depends on, isn't in the result, and the code can't say which channel carries it, since that's the facility's implementation's business. The channel is `Channel.Queue` or `Channel.Email`, and the label names it.
+
+`[TriggeredBy]` says what invokes a worker from outside the service's features, a schedule or another system:
+
+```csharp
+[TriggeredBy(Trigger.Schedule, "Daily")]
+public class HandleReviewsDue : Worker<HandleReviewsDue.Args>
+```
+
+A schedule lives in the service's infrastructure, and another system's events arrive from outside the code altogether, so neither shows in the features. `Trigger.External` takes the other system's name as its label, as in `[TriggeredBy(Trigger.External, "Payroll")]`. Only a worker can have the attribute, since a query or a command has a caller waiting, and `RegisterFeature` rejects it on either.
 
 ## Boundaries
 
