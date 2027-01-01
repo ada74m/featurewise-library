@@ -237,6 +237,49 @@ public class JsonTests
     }
 
     [Fact]
+    public void ACaseInsideAResultKeepsItsNameAndItsLink()
+    {
+        using var features = new Features("hr");
+        features.RegisterFeature<Departures, AnyCaller<Departures.Args>>().RegisterFeature<Fire, FireAuthorization>();
+        var options = features.ConfigureJson(new JsonSerializerOptions());
+        Departures.Entry[] employees =
+        [
+            new("e1", new Departures.Firing.Available(new Fire.Args("e1") { CausedBy = null })),
+            new("e2", new Departures.Firing.AlreadyLeft())
+        ];
+
+        var json = JsonSerializer.Serialize(new Departures.Result(employees), options);
+        var readBack = JsonSerializer.Deserialize<Departures.Result>(json, options)!;
+
+        Assert.Equal(
+            """{"Employees":[{"EmployeeId":"e1","Firing":{"$case":"Available","LinkToFire":{"$command":"hr/Fire","EmployeeId":"e1","CausedBy":null}}},{"EmployeeId":"e2","Firing":{"$case":"AlreadyLeft"}}],"Notice":null}""",
+            json);
+        Assert.Equal(employees, readBack.Employees);
+    }
+
+    [Fact]
+    public void ATypeInsideAResultThatNamesItsOwnCasesIsLeftAsItIs()
+    {
+        using var features = new Features("hr");
+        features.RegisterFeature<Departures, AnyCaller<Departures.Args>>();
+        var options = features.ConfigureJson(new JsonSerializerOptions());
+
+        var json = JsonSerializer.Serialize(new Departures.Result([], new Departures.Notice.Weeks(4)), options);
+
+        Assert.Equal("""{"Employees":[],"Notice":{"kind":"weeks","Count":4}}""", json);
+    }
+
+    [Fact]
+    public void ATypeWithCasesThatNoResultHoldsIsSerializedAsItWas()
+    {
+        using var features = new Features("hr");
+        features.RegisterFeature<Fire, FireAuthorization>();
+        var options = features.ConfigureJson(new JsonSerializerOptions());
+
+        Assert.Equal("{}", JsonSerializer.Serialize<Departures.Firing>(new Departures.Firing.AlreadyLeft(), options));
+    }
+
+    [Fact]
     public void ASealedCaseNamesItselfOnlyThroughItsResultType()
     {
         using var features = new Features("hr");

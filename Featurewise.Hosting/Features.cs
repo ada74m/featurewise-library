@@ -104,7 +104,7 @@ public class Features : IDisposable, IAsyncDisposable
     };
 
     /// <summary>
-    /// The JSON property that names a result's case, in JSON written with options set up by
+    /// The JSON property that names the case of a result, or of something a result holds, in JSON written with options set up by
     /// <see cref="ConfigureJson"/>.
     /// </summary>
     public const string CaseProperty = "$case";
@@ -374,7 +374,11 @@ public class Features : IDisposable, IAsyncDisposable
     /// cases: an abstract result type whose cases are public types nested in it and derived from it.
     /// Such a result's JSON names its case in a <see cref="CaseProperty"/> property, using the case's
     /// type name, so it can be read back through the result type. This applies to the result types of
-    /// registered features.
+    /// registered features, and to any type with cases that one of them holds, in a property or a
+    /// collection, such as a link or the reason there isn't one. A type whose own
+    /// <see cref="System.Text.Json.Serialization.JsonPolymorphicAttribute"/> or
+    /// <see cref="System.Text.Json.Serialization.JsonDerivedTypeAttribute"/> says how its derived types
+    /// are written is left as it is.
     /// </para>
     /// <para>
     /// Leave cases unsealed. A sealed case names itself only when written through its result type, not
